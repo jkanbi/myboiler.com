@@ -9,6 +9,17 @@
     var STORE_ENDPOINT = '/api/optimiser-feedback';
     var EVENT_ENDPOINT = '/api/optimiser-event';
     var UTM_SAFE = /^[A-Za-z0-9_.-]{1,64}$/;
+    // Referring site, captured once at page load: hostname only (never the path or query), no leading www.,
+    // empty for no referrer or a myboiler.com page. Sent with each cookie-free event; nothing is stored.
+    var REF_HOST = (function () {
+        try {
+            if (!document.referrer) return '';
+            var h = new URL(document.referrer).hostname.toLowerCase().replace(/^www\./, '');
+            if (!h || h === 'myboiler.com' || /\.myboiler\.com$/.test(h)) return '';
+            h = h.replace(/[^a-z0-9.-]/g, '').slice(0, 100);
+            return h;
+        } catch (err) { return ''; }
+    })();
     var PIXEL_ID = 'nvyf0';
     var xLoaded = false;
     var GADS_CONTAINER = 'GTM-MZ3KLJGZ';
@@ -177,6 +188,7 @@
         if (utms.utm_source && !data.utm_source) data.utm_source = utms.utm_source;
         if (utms.utm_content && !data.utm_content) data.utm_content = utms.utm_content;
         if (!data.path) data.path = location.pathname || '/boiler-optimiser/';
+        if (REF_HOST && !data.ref) data.ref = REF_HOST;
         var bucket = window.__mbOptimiserEventDedupe || (window.__mbOptimiserEventDedupe = Object.create(null));
         var dedupeKey = eventDedupeKey(data);
         var now = Date.now();
